@@ -1,34 +1,74 @@
-export const fmtZAR = (n) =>
-  new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR' }).format(Number(n) || 0);
+/** IDs, currency and misc formatting. All money is South African Rand (ZAR). */
 
-export const fmtDate = (d) => {
-  if (!d) return '—';
-  const date = new Date(d);
-  return date.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' });
+export const uid = () => {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  return `id-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 };
 
-export const todayStr = () => new Date().toISOString().slice(0, 10);
+export const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 
-export const monthName = (m) =>
-  ['January','February','March','April','May','June','July','August','September','October','November','December'][m - 1] || '';
-
-export const uid = () =>
-  (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now());
-
-export const daysUntil = (d) => {
-  if (!d) return null;
-  return Math.ceil((new Date(d) - new Date(todayStr())) / 86400000);
+/** R 1 250  /  R 1 250,75 */
+export const formatZAR = (n) => {
+  const v = Number(n) || 0;
+  const sign = v < 0 ? '-R ' : 'R ';
+  return (
+    sign +
+    Math.abs(v).toLocaleString('en-ZA', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    })
+  );
 };
 
-// streak of consecutive days ending today (or yesterday if today not logged)
-export const computeStreak = (loggedDates) => {
-  const set = new Set(loggedDates);
-  let streak = 0;
-  let d = new Date();
-  if (!set.has(d.toISOString().slice(0, 10))) d.setDate(d.getDate() - 1);
-  while (set.has(d.toISOString().slice(0, 10))) {
-    streak++;
-    d.setDate(d.getDate() - 1);
+/** Always two decimals — used for transaction amounts. */
+export const formatZAR2 = (n) => {
+  const v = Number(n) || 0;
+  const sign = v < 0 ? '-R ' : 'R ';
+  return (
+    sign +
+    Math.abs(v).toLocaleString('en-ZA', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
+  );
+};
+
+/** Compact axis labels: R 4,5k (SA decimal comma) */
+export const compactZAR = (n) => {
+  const v = Number(n) || 0;
+  if (Math.abs(v) >= 1000) return `R ${(v / 1000).toFixed(1).replace(/\.0$/, '').replace('.', ',')}k`;
+  return `R ${v}`;
+};
+
+export const normalizeURL = (s) => {
+  const t = String(s || '').trim();
+  if (!t) return '';
+  return /^https?:\/\//i.test(t) ? t : `https://${t}`;
+};
+
+export const isValidURL = (s) => {
+  const t = normalizeURL(s);
+  if (!t) return false;
+  try {
+    const u = new URL(t);
+    return !!u.hostname && u.hostname.includes('.');
+  } catch {
+    return false;
   }
-  return streak;
 };
+
+export const plural = (n, word, pluralWord) => {
+  const w = pluralWord || `${word}s`;
+  return `${n} ${n === 1 ? word : w}`;
+};
+
+export const sum = (arr, fn) => arr.reduce((acc, x) => acc + (Number(fn(x)) || 0), 0);
+
+export const sortByPriority = (arr, getPriority = (x) => x.priority) => {
+  const order = { high: 0, medium: 1, low: 2 };
+  return [...arr].sort(
+    (a, b) => (order[getPriority(a)] ?? 3) - (order[getPriority(b)] ?? 3)
+  );
+};
+
+export const PRIORITY_WEIGHT = { high: 0, medium: 1, low: 2 };

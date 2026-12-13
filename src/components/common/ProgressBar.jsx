@@ -1,13 +1,27 @@
-import React from 'react';
+import { clamp } from '../../utils/format';
 
-export default function ProgressBar({ value = 0, color = 'bg-primary-500', showLabel = true }) {
-  const v = Math.min(100, Math.max(0, Math.round(value)));
+/** Slim progress bar. tone: sage | rust | honey */
+export default function ProgressBar({ value = 0, tone = 'sage', className = '', height = 6 }) {
+  const pct = clamp(Math.round(value), 0, 100);
+  const fill =
+    tone === 'rust'
+      ? 'bg-rust-500'
+      : tone === 'honey'
+      ? 'bg-honey-500'
+      : 'bg-sage-500';
   return (
-    <div className="flex items-center gap-2">
-      <div className="flex-1 h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-        <div className={`h-full ${color} rounded-full transition-all`} style={{ width: `${v}%` }} />
-      </div>
-      {showLabel && <span className="text-xs text-slate-500 dark:text-slate-400 w-9 text-right">{v}%</span>}
+    <div
+      className={`w-full overflow-hidden rounded-full bg-ink/10 dark:bg-ink-dark/15 ${className}`}
+      style={{ height }}
+      role="progressbar"
+      aria-valuenow={pct}
+      aria-valuemin={0}
+      aria-valuemax={100}
+    >
+      <div
+        className={`h-full rounded-full ${fill} transition-[width] duration-500`}
+        style={{ width: `${pct}%` }}
+      />
     </div>
   );
 }
