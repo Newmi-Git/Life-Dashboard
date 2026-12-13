@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import useLocalStorage from '../hooks/useLocalStorage';
+import useSyncedData, { cacheKey } from '../hooks/useSyncedData';
 import { buildSeedData } from '../data/seed';
 import { uid } from '../utils/format';
 import { todayISO, addDays, addMonths, nowISO } from '../utils/dates';
-import { emptyStore, sanitizeStore, STORAGE_KEY, THEME_KEY } from '../services/localStore';
+import { COLLECTIONS, emptyStore, sanitizeStore, THEME_KEY } from '../services/localStore';
 
 const AppContext = createContext(null);
 
@@ -16,8 +17,8 @@ const getInitialTheme = () => {
   return 'light';
 };
 
-export function AppProvider({ children }) {
-  const [data, setData] = useLocalStorage(STORAGE_KEY, buildSeedData);
+export function AppProvider({ children, user, signOut }) {
+  const [data, setData, syncStatus] = useSyncedData(user.id);
   const [theme, setTheme] = useLocalStorage(THEME_KEY, getInitialTheme);
 
   useEffect(() => {
@@ -117,8 +118,13 @@ export function AppProvider({ children }) {
   const replaceAll = useCallback(
     (next) => {
       const { store, ok } = sanitizeStore(next);
-      setData(ok ? store : emptyStore());
-      return ok;
+      // An unrecognised file must not wipe what is stored in the cloud
+      if (!ok) return false;
+      COLLECTIONS.forEach((key) => {
+        store[key] = store[key].map((item) => (item.id ? item : { ...item, id: uid() }));
+      });
+      setData(store);
+      return true;
     },
     [setData]
   );
@@ -127,9 +133,21 @@ export function AppProvider({ children }) {
 
   const clearAll = useCallback(() => setData(emptyStore()), [setData]);
 
+  const logOut = useCallback(async () => {
+    if (
+      syncStatus.pending &&
+      !window.confirm(`${syncStatus.pending} change(s) have not been uploaded and will be lost. Sign out anyway?`)
+    ) return;
+    await signOut();
+    window.localStorage.removeItem(cacheKey(user.id));
+  }, [signOut, syncStatus.pending, user.id]);
+
   const value = useMemo(
     () => ({
       data,
+      user,
+      syncStatus,
+      logOut,
       theme,
       setTheme,
       toggleTheme,
@@ -144,6 +162,9 @@ export function AppProvider({ children }) {
     }),
     [
       data,
+      user,
+      syncStatus,
+      logOut,
       theme,
       setTheme,
       toggleTheme,
@@ -158,7 +179,16 @@ export function AppProvider({ children }) {
     ]
   );
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+  return (
+    <AppContext.Provider value={value}>
+      {children}
+      {(syncStatus.error || !syncStatus.online) && (
+        <p role="status" className="pointer-events-none fixed inset-x-4 top-2 z-[100] mx-auto w-fit max-w-full rounded-full bg-honey-100 px-3 py-1.5 text-xs font-medium text-honey-700 shadow">
+          {syncStatus.online ? `Sync problem: ${syncStatus.error}` : 'Offline. Changes are saved on this device.'}
+        </p>
+      )}
+    </AppContext.Provider>
+  );
 }
 
 export const useApp = () => {

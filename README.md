@@ -1,8 +1,18 @@
 # LifePlanner — Personal Life Planner & Management Dashboard
 
-A private, offline-first personal life planner built with **React + Vite + Tailwind CSS**.
+A private personal life planner built with **React + Vite + Tailwind CSS**.
 Goals, tasks, habits, calendar, finances (ZAR), a payday shopping planner, bookmarks, notes,
-projects and monthly reviews — all data stays in **your browser's localStorage**.
+projects and monthly reviews — data syncs through **Supabase** and keeps working offline.
+
+## Phone and PC setup
+
+1. In Supabase, open the **SQL Editor**, paste `supabase-setup.sql` and run it.
+2. Under **Authentication → Users**, add your user (tick **Auto Confirm User**). Turn off new sign-ups under **Authentication → Sign In / Providers**.
+3. Copy `.env.example` to `.env` and fill in the project URL and publishable key.
+4. Deploy (for example on Vercel) with the same two environment variables.
+5. Install: on a phone, open the site and choose **Add to Home Screen**; on a PC, use the install icon in Chrome or Edge.
+
+If two devices edit the same item while offline, the last one to upload wins.
 
 ## Features
 
